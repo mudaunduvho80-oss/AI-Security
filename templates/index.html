@@ -123,6 +123,8 @@ canvas {
 
                 video.srcObject = stream;
                 await video.play();
+                video.style.display = "block";
+                cameraFeed.style.display = "block";
 
                 monitoring = true;
                 statusText.textContent = "Camera active - Monitoring...";
