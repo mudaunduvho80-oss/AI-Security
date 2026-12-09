@@ -1,8 +1,14 @@
+
+from pathlib import Path
 from ultralytics import YOLO
 from config import CONFIDENCE_THRESHOLD, PERSON_CLASS
 
+# Locate the model file
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "yolo26n.pt"
+
 # Load the YOLO model
-model = YOLO("yolo26n.pt")
+model = YOLO(str(MODEL_PATH))
 
 
 def detect_person(frame):
