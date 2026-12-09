@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Security System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #101827;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+
+        h1 {
+            color: #38bdf8;
+        }
+
+        .dashboard {
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 25px;
+            background: #1e293b;
+            border-radius: 12px;
+        }
+
+        video, canvas {
+            display: none;
+        }
+
+        #cameraFeed {
+            width: 100%;
+            max-width: 700px;
+            border-radius: 10px;
+            background: #000;
+        }
+
+        button {
+            padding: 12px 25px;
+            margin: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #startButton {
+            background: #16a34a;
+            color: white;
+        }
+
+        #stopButton {
+            background: #dc2626;
+            color: white;
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>AI SECURITY SYSTEM</h1>
+    <p>Intelligent Person Detection and Monitoring</p>
+
+    <div class="dashboard">
+
+        <h2>Security Camera</h2>
+
+        <video id="video" autoplay playsinline></video>
+        <canvas id="canvas"></canvas>
+
+        <img id="cameraFeed" alt="Processed camera feed">
+
+        <p id="status">System stopped</p>
+
+        <button id="startButton" onclick="startCamera()">
+            Start Monitoring
+        </button>
+
+        <button id="stopButton" onclick="stopCamera()">
+            Stop Monitoring
+        </button>
+
+    </div>
+
+    <script>
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const context = canvas.getContext("2d");
+        const cameraFeed = document.getElementById("cameraFeed");
+        const statusText = document.getElementById("status");
+
+        let stream = null;
+        let monitoring = false;
+        let processing = false;
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: true
+                });
+
+                video.srcObject = stream;
+                await video.play();
+
+                monitoring = true;
+                statusText.textContent = "Camera active - Monitoring...";
+                processFrames();
+
+            } catch (error) {
+                statusText.textContent = "Camera access failed: " + error.message;
+            }
+        }
+
+        async function processFrames() {
+            if (!monitoring || processing) return;
+
+            processing = true;
+
+            try {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+
+                context.drawImage(video, 0, 0);
+
+                const blob = await new Promise(resolve => {
+                    canvas.toBlob(resolve, "image/jpeg", 0.8);
+                });
+
+                if (!blob) {
+                    throw new Error("Could not capture camera frame");
+                }
+
+                const formData = new FormData();
+                formData.append("frame", blob, "frame.jpg");
+
+                const response = await fetch("/detect", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error("Detection server error");
+                }
+
+                const imageBlob = await response.blob();
+                const imageUrl = URL.createObjectURL(imageBlob);
+
+                const oldUrl = cameraFeed.dataset.url;
+
+                cameraFeed.src = imageUrl;
+                cameraFeed.dataset.url = imageUrl;
+
+                if (oldUrl) URL.revokeObjectURL(oldUrl);
+
+            } catch (error) {
+                statusText.textContent = "Processing error: " + error.message;
+                monitoring = false;
+
+            } finally {
+                processing = false;
+            }
+
+            if (monitoring) {
+                setTimeout(processFrames, 500);
+            }
+        }
+
+        function stopCamera() {
+            monitoring = false;
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+
+            video.srcObject = null;
+            cameraFeed.removeAttribute("src");
+            cameraFeed.dataset.url = "";
+
+            statusText.textContent = "Monitoring stopped";
+        }
+    </script>
+
+</body>
+</html>
