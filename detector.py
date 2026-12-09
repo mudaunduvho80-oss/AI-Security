@@ -5,7 +5,7 @@ from config import CONFIDENCE_THRESHOLD, PERSON_CLASS
 
 # Locate the model file
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "yolo26n.pt"
+MODEL_PATH = BASE_DIR / "yolo8n.pt"
 
 # Load the YOLO model
 model = YOLO(str(MODEL_PATH))
