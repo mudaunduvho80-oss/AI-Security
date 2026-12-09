@@ -152,8 +152,9 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error("Detection server error");
-                }
+    const errorData = await response.json();
+    throw new Error(errorData.error || "Detection server error");
+}
 
                 const imageBlob = await response.blob();
                 const imageUrl = URL.createObjectURL(imageBlob);
