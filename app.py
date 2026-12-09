@@ -32,7 +32,16 @@ def detect():
     if frame is None:
         return {"error": "Invalid image"}, 400
 
+    try:
     person_detected, results = detect_person(frame)
+
+except Exception as error:
+    import traceback
+    traceback.print_exc()
+
+    return {
+        "error": str(error)
+    }, 500
 
     if person_detected and not person_was_detected:
         send_alert()
